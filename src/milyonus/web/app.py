@@ -1399,6 +1399,10 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
     mount_hypernova_routes(app, root=root, store=store, hub=hub, current=current)
     mount_singularity_routes(app, root=root, store=store, current=current)
 
+    from milyonus.web.kervan_routes import mount_kervan_routes
+
+    mount_kervan_routes(app, root=root, current=current)
+
     if static_dir is not None:
         resolved_root = static_dir.resolve()
         index_html = resolved_root / "index.html"

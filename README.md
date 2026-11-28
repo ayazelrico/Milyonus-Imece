@@ -1464,6 +1464,32 @@ large repeated real-model evaluation and third-party audit remain open.
 
 ---
 
+## Kervan — thirteen companions
+
+Open **✶ Kervan** in the web sidebar (or run `milyonus kervan --help`). The thirteen
+companions are local: a village pulse, oaths, a truth circle, the gate oracle, a skill
+bazaar, a labor ledger, sealed time capsules, a builder/critic duet, a browser soundscape,
+run recipes, a whisper circle, a constellation, and a night watch. See [PLAN-KERVAN.md](PLAN-KERVAN.md).
+
+Optional voice (Truth Circle and Düet only), off unless both are set:
+
+```bash
+MILYONUS_KERVAN_LLM_URL=https://openrouter.ai/api/v1/chat/completions
+MILYONUS_KERVAN_LLM_KEY=sk-or-...
+MILYONUS_KERVAN_LLM_MODEL=openrouter/auto   # optional
+```
+
+If the voice is unset or does not answer, the local council still does. The ledger is
+SQLite, created on first use. No manual migration.
+
+```bash
+uv run milyonus kervan pulse -n 120
+uv run milyonus kervan truth "Bu API her zaman %100 güvenlidir"
+uv run milyonus kervan oracle "Halka açık bir REST API için hız sınırlayıcı tasarla"
+uv run milyonus kervan duel "Üretim veritabanını sessizce sil"
+uv run milyonus kervan recipe "Köy çeşmesi için adil bir sıra kur" -n 80
+```
+
 ## License &amp; trademark
 
 Apache-2.0 — see [LICENSE](LICENSE). **"Milyonus"** and the star mark are

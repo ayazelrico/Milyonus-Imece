@@ -83,6 +83,7 @@ ignore = ["E501"]
 "src/milyonus/web/app.py" = ["B008"]
 "src/milyonus/web/hypernova_routes.py" = ["B008"]
 "src/milyonus/web/singularity_routes.py" = ["B008"]
+"src/milyonus/web/kervan_routes.py" = ["B008"]
 # importorskip then import TestClient.
 "tests/test_web.py" = ["E402"]
 

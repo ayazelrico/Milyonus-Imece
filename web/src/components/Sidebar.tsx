@@ -260,6 +260,16 @@ export function Sidebar({ sessions, loading = false, onCreate }: Props) {
           <button
             type="button"
             onClick={() => {
+              useUi.getState().setKervanOpen(true);
+              setSidebarOpen(false);
+            }}
+            className="w-full rounded-full border border-amber-200/40 bg-amber-400/15 hover:bg-amber-400/25 py-2 text-xs text-amber-100 font-medium"
+          >
+            ✶ {t(locale, "kervanStudio")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               useUi.getState().setSingularityOpen(true);
               setSidebarOpen(false);
             }}

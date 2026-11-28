@@ -250,6 +250,7 @@ from milyonus.cli.evolve_cmd import evolve_app  # noqa: E402
 from milyonus.cli.flight_cmd import flight_app  # noqa: E402
 from milyonus.cli.gateway_cmd import gateway_app  # noqa: E402
 from milyonus.cli.imece_cmd import imece_app  # noqa: E402
+from milyonus.cli.kervan_cmd import kervan_app  # noqa: E402
 from milyonus.cli.lease_cmd import lease_app  # noqa: E402
 from milyonus.cli.mcp_cmd import mcp_app  # noqa: E402
 from milyonus.cli.memory_cmd import audit_app, memory_app  # noqa: E402
@@ -286,6 +287,7 @@ app.add_typer(proactive_app, name="proactive")
 app.add_typer(mcp_app, name="mcp")
 app.add_typer(user_app, name="user")
 app.add_typer(imece_app, name="imece")
+app.add_typer(kervan_app, name="kervan")
 app.add_typer(web_app, name="web")
 app.add_typer(proof_app, name="proof")
 app.add_typer(chaos_app, name="chaos")

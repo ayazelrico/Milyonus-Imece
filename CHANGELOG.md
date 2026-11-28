@@ -5,6 +5,27 @@ The format follows Keep a Changelog; versions follow the Milyonus model line.
 
 ## [Unreleased] — Milyonus-Imece (experimental)
 
+### Kervan — thirteen companions — 2026-11-28
+Local, tenant-isolated companions on the web surface (`✶ Kervan`) and `milyonus kervan`.
+No paid API is required. Optional enrichment for the Truth Circle and the Düet uses
+`MILYONUS_KERVAN_LLM_URL`, `MILYONUS_KERVAN_LLM_KEY`, and `MILYONUS_KERVAN_LLM_MODEL`
+(default `openrouter/auto`); if they are unset or the call fails, the local council stands.
+SQLite (`kervan.sqlite`) and a 0600 seal key are created on first use under the tenant home
+(web) or `MILYONUS_HOME/kervan` (CLI). Nothing existing is removed.
+- **01 Köy Nabzı** — village pulse from `imece.scale.allocate`, with the bell recorded as emek.
+- **02 Yemin Tahtası** — oaths with a witness and a progress trail.
+- **03 Hakikat Çemberi** — five local voices weigh a claim.
+- **04 Kapı Kahini** — freezes Gate 1 criteria, Gate 2 tests, and a blind Gate 3 checklist.
+- **05 Beceri Çarşısı** — bundled (and tenant) skills, stars, and named saddlebags.
+- **06 Emek Defteri** — points, ranks, badges, and a UTC-day streak.
+- **07 Zaman Kapsülü** — a sealed note the ledger will not open before it is due.
+- **08 Düet** — Usta and Şüphe; risky tasks draw a veto.
+- **09 İmece Sesi** — browser-side chords from local presets and saved mixes.
+- **10 Koşum Tarifi** — a shareable markdown recipe for one imece run.
+- **11 Fısıltı Halkası** — pseudonymous whispers, a village chorus, and lifts.
+- **12 Takımyıldız** — a personal sky; fading a star keeps the row.
+- **13 Gece Nöbeti** — a night report, a 25-minute shift, and one kept watch per UTC day.
+
 ### Singularity capabilities (S1–S10) — 2026-11-26
 - **S1 — Deep Behavioral Intent & Subtle Poisoning Shield** (`security/intent_shield.py`):
   4-axis bilingual (EN/TR) discourse analyzer catching indirect polite behavioral overrides,
