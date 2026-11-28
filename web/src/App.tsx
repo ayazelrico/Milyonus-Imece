@@ -24,23 +24,45 @@ export default function App() {
   const [bootError, setBootError] = useState<string | null>(null);
 
   useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get("login_token");
-    if (token) {
-      window.history.replaceState({}, "", window.location.pathname);
-      api("/v1/auth/verify", { method: "POST", body: JSON.stringify({ token }) })
-        .then(() => setAuthed(true))
-        .catch((err) => setBootError(String(err)));
-      return;
-    }
-    api<{ settings?: { locale?: string } }>("/v1/export")
-      .then((exp) => {
-        const saved = exp.settings?.locale;
-        if (saved === "tr" || saved === "en" || saved === "de" || saved === "es") {
-          setLocale(saved);
+    let cancelled = false;
+    (async () => {
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const query = new URLSearchParams(window.location.search);
+      let legacy = false;
+      try {
+        const opts = await api<{ legacy_query_token?: boolean }>("/v1/auth/options");
+        legacy = opts.legacy_query_token === true;
+      } catch {
+        legacy = false;
+      }
+      const token = hash.get("login_token") || (legacy ? query.get("login_token") : null);
+      if (token) {
+        window.history.replaceState({}, "", window.location.pathname);
+        try {
+          await api("/v1/auth/verify", { method: "POST", body: JSON.stringify({ token }) });
+          if (!cancelled) setAuthed(true);
+        } catch (err) {
+          if (!cancelled) setBootError(String(err));
         }
-        setAuthed(true);
-      })
-      .catch(() => setAuthed(false));
+        return;
+      }
+      if (cancelled) return;
+      api<{ settings?: { locale?: string } }>("/v1/export")
+        .then((exp) => {
+          if (cancelled) return;
+          const saved = exp.settings?.locale;
+          if (saved === "tr" || saved === "en" || saved === "de" || saved === "es") {
+            setLocale(saved);
+          }
+          setAuthed(true);
+        })
+        .catch(() => {
+          if (!cancelled) setAuthed(false);
+        });
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [setLocale]);
 
   if (!authed) {

@@ -41,3 +41,35 @@ def web_start(
         static_dir=resolved_static,
     )
     uvicorn.run(app, host=host, port=port, reload=reload)
+
+
+@web_app.command("mail-test")
+def mail_test(
+    to: str = typer.Option(..., "--to", help="Mailbox that should receive the probe"),
+) -> None:
+    """Send one SMTP probe. No login token is created.
+
+    Real delivery cannot be confirmed here without SMTP credentials. The command
+    uses MILYONUS_SMTP_HOST, MILYONUS_SMTP_PORT, MILYONUS_SMTP_FROM, and optional
+    MILYONUS_SMTP_USER / MILYONUS_SMTP_PASSWORD. Exit 1 when those are missing or
+    the server rejects the message.
+    """
+    import os
+
+    from milyonus.web.mailer import send_test_message
+
+    required = ("MILYONUS_SMTP_HOST", "MILYONUS_SMTP_FROM")
+    missing = [name for name in required if not os.environ.get(name)]
+    if missing:
+        typer.echo(
+            "SMTP is not configured ("
+            + ", ".join(missing)
+            + "). No message was sent. This is not a failed delivery; credentials are absent."
+        )
+        raise typer.Exit(code=2)
+    try:
+        send_test_message(to)
+    except Exception as exc:
+        typer.echo(f"SMTP probe failed: {type(exc).__name__}: {exc}")
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"SMTP accepted a delivery test for {to}. Confirm the mailbox to be sure.")

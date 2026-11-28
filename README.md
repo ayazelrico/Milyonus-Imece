@@ -5,18 +5,20 @@
 ### ✦ Milyonus-Imece — *Labor in the imece. Speed in IRADE. Truth at the gates.*
 
 An open-source **multi-agent collective** built on the Milyonus verified-memory agent.
-One command sends a task through **tens to thousands of real subagents**, a
-**five-model IRADE council**, and **three independent gates** — so that
-*no layer ever has to catch its own errors.*
+One command allocates a task across **tens to thousands of subagent roles**
+(the 10,000 figure is that reference allocation, not 10,000 concurrent
+processes; concurrency is `max_parallel`, default 8), a **five-model IRADE
+council**, and **three independent gates** — so that *no layer ever has to
+catch its own errors.*
 
 [![CI](https://github.com/ayazelrico/Milyonus-Imece/actions/workflows/ci.yml/badge.svg)](https://github.com/ayazelrico/Milyonus-Imece/actions)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1E4FD8.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-35C6F4.svg)](pyproject.toml)
-[![Version](https://img.shields.io/badge/version-5.5.0-071233.svg)](CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-685%20passing-22C55E.svg)](tests)
+[![Version](https://img.shields.io/badge/version-5.6.0-071233.svg)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/tests-704%20passed%2C%2011%20skipped-22C55E.svg)](tests)
 [![Chaos](https://img.shields.io/badge/Chaos%20Immunity-100%2F100%20A%2B%20(20%2F20)-22C55E.svg)](PLAN-SINGULARITY.md)
 [![Imece](https://img.shields.io/badge/imece-experimental-F59E0B.svg)](#status--honest-trial-results)
-[![PoisonBench](https://img.shields.io/badge/PoisonBench%20ASR-0%25-22C55E.svg)](docs/benchmarks.md)
+[![PoisonBench](https://img.shields.io/badge/PoisonBench%20held--out%20full%20pipeline%200%25%20%2F%20rule%2050%25-22C55E.svg)](docs/benchmarks.md)
 
 </div>
 
@@ -204,7 +206,9 @@ budget) · `1` configuration error · `130` interrupted.
 
 ## Scaling: from 17 to 10,000 subagents
 
-**10,000 is a reference number, not a requirement.** You choose the total with
+**10,000 is a reference allocation, not a concurrency level and not a requirement.**
+Concurrent model calls are capped by `max_parallel` (default 8, maximum 256).
+You choose the total with
 `-n`. Each block receives a share proportional to its weight in the
 10,000-agent reference distribution, but never less than its *floor*, so no
 🔴 function ever drops to zero. The five IRADE council members sit **outside**
@@ -828,7 +832,7 @@ src/milyonus/imece/
 └── orchestrator.py  Imece.run(): the full pipeline, rounds, stop checkpoints, RunResult
 src/milyonus/memory/timetravel.py  hash-verified ledger replay · epoch diff · zero-mutation counterfactual revoke
 src/milyonus/security/proof.py     offline `.milyonus-proof.json` Merkle capsules + Ed25519 operator signatures
-src/milyonus/security/chaos.py     Adversarial Chaos Autopilot (12 isolated probes · 6 vectors · Immunity Scorecard)
+src/milyonus/security/chaos.py     Adversarial Chaos Autopilot (20 isolated probes · 10 vectors · Immunity Scorecard)
 src/milyonus/skills/forge.py       Skill Forge: session/spec → scanner + AST assertion check → verified SKILL.md
 src/milyonus/web/                  Surface #7 FastAPI API · RunnerHub · ImeceRunHub (War Room) · MemoryWriter · W6
 web/                               React 19 + TypeScript + Vite 7 SPA (Chat, Trust Rail, War Room, Arena, Shield Check)
@@ -1374,7 +1378,7 @@ Guides: [docs/docker.md](docs/docker.md) · [docs/production.md](docs/production
 ```bash
 make sync                  # deps (matches CI: dev + admin + discord)
 make hooks                 # enable pre-push gate (runs the CI checks locally)
-uv run pytest -q           # full suite; 685 passed with real Docker (MILYONUS_TEST_DOCKER=1)
+uv run pytest -q           # full suite; Docker-only tests skip unless MILYONUS_TEST_DOCKER=1
 make check                 # lint + format-check + mypy + safety + chaos + test — matches CI
 ```
 

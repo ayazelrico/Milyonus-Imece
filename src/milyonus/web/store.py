@@ -104,9 +104,15 @@ CREATE TABLE IF NOT EXISTS api_keys (
     prefix TEXT NOT NULL,
     created_at REAL NOT NULL,
     last_used_at REAL,
-    revoked_at REAL
+    revoked_at REAL,
+    scope TEXT NOT NULL DEFAULT 'readwrite',
+    expires_at REAL
 );
 CREATE INDEX IF NOT EXISTS idx_api_keys_tenant ON api_keys(tenant_id);
+CREATE TABLE IF NOT EXISTS run_stops (
+    run_id TEXT PRIMARY KEY,
+    requested_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tool_results (
     turn_id TEXT NOT NULL,
     call_id TEXT NOT NULL,
@@ -162,6 +168,7 @@ class WebUser:
     email: str
     locale: str
     status: str
+    api_key_scope: str = "readwrite"
 
 
 class WebStore:
@@ -179,6 +186,18 @@ class WebStore:
         }
         if "parent_id" not in cols:
             self._conn.execute("ALTER TABLE sessions_meta ADD COLUMN parent_id TEXT")
+        key_cols = {
+            row["name"] for row in self._conn.execute("PRAGMA table_info(api_keys)").fetchall()
+        }
+        if "scope" not in key_cols:
+            self._conn.execute(
+                "ALTER TABLE api_keys ADD COLUMN scope TEXT NOT NULL DEFAULT 'readwrite'"
+            )
+        if "expires_at" not in key_cols:
+            self._conn.execute("ALTER TABLE api_keys ADD COLUMN expires_at REAL")
+        from milyonus.web.coordination import attach_remote_limiter
+
+        attach_remote_limiter(self)
         self._conn.commit()
 
     def close(self) -> None:
@@ -203,7 +222,13 @@ class WebStore:
             return self._conn.execute(sql, params).fetchall()
 
     def rate_limit(self, key: str, *, limit: int, window: float) -> bool:
+        remote = getattr(self, "remote_rate_limit", None)
+        if remote is not None:
+            return remote.allow(key, limit=limit, window=window)
         with self._tx() as c:
+            # BEGIN IMMEDIATE so two processes sharing this WAL file cannot
+            # both pass the same window. The thread lock above is not enough.
+            c.execute("BEGIN IMMEDIATE")
             row = c.execute("SELECT started, count FROM rate_limits WHERE key=?", (key,)).fetchone()
             now = _now()
             if row is None or now - row["started"] >= window:
@@ -213,6 +238,22 @@ class WebStore:
                 return False
             c.execute("UPDATE rate_limits SET count=count+1 WHERE key=?", (key,))
             return True
+
+    def mark_run_stop(self, run_id: str) -> bool:
+        """Persist a stop flag. True when the imece run row exists."""
+        with self._tx() as c:
+            row = c.execute("SELECT 1 FROM imece_runs WHERE id=?", (run_id,)).fetchone()
+            if row is None:
+                return False
+            c.execute(
+                "INSERT OR REPLACE INTO run_stops(run_id, requested_at) VALUES (?, ?)",
+                (run_id, _now()),
+            )
+            return True
+
+    def run_stop_requested(self, run_id: str) -> bool:
+        row = self._fetchone("SELECT 1 FROM run_stops WHERE run_id=?", (run_id,))
+        return row is not None
 
     def create_magic_token(self, email: str) -> str:
         token = uuid.uuid4().hex
@@ -744,26 +785,39 @@ class WebStore:
 
     # --- api keys (§7, §8.1) --------------------------------------------
 
-    def create_api_key(self, tenant_id: str, name: str) -> tuple[str, str, str]:
+    def create_api_key(
+        self,
+        tenant_id: str,
+        name: str,
+        *,
+        scope: str = "readwrite",
+        ttl_hours: float | None = None,
+    ) -> tuple[str, str, str]:
         import hashlib
         import secrets
 
+        if scope not in ("read", "write", "readwrite"):
+            raise ValueError("scope must be read, write, or readwrite")
+        if ttl_hours is not None and ttl_hours <= 0:
+            raise ValueError("ttl_hours must be positive")
         key_id = "k_" + uuid.uuid4().hex[:12]
         raw = "mil_" + secrets.token_urlsafe(32)
         prefix = raw[:12]
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        now = _now()
+        expires = None if ttl_hours is None else now + ttl_hours * 3600
         with self._tx() as c:
             c.execute(
-                "INSERT INTO api_keys(id, tenant_id, key_hash, name, prefix, created_at) "
-                "VALUES (?,?,?,?,?,?)",
-                (key_id, tenant_id, digest, name[:80], prefix, _now()),
+                "INSERT INTO api_keys(id, tenant_id, key_hash, name, prefix, created_at, "
+                "scope, expires_at) VALUES (?,?,?,?,?,?,?,?)",
+                (key_id, tenant_id, digest, name[:80], prefix, now, scope, expires),
             )
         return key_id, raw, prefix
 
     def list_api_keys(self, tenant_id: str) -> list[dict]:
         rows = self._fetchall(
-            "SELECT id, name, prefix, created_at, last_used_at, revoked_at FROM api_keys "
-            "WHERE tenant_id=? ORDER BY created_at DESC",
+            "SELECT id, name, prefix, created_at, last_used_at, revoked_at, scope, expires_at "
+            "FROM api_keys WHERE tenant_id=? ORDER BY created_at DESC",
             (tenant_id,),
         )
         return [dict(r) for r in rows]
@@ -781,17 +835,20 @@ class WebStore:
         import hashlib
 
         digest = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+        now = _now()
         with self._tx() as c:
             row = c.execute(
-                "SELECT k.id, u.id AS uid, u.email, u.locale, u.status "
+                "SELECT k.id, k.scope, k.expires_at, u.id AS uid, u.email, u.locale, u.status "
                 "FROM api_keys k JOIN users u ON u.id=k.tenant_id "
-                "WHERE k.key_hash=? AND k.revoked_at IS NULL AND u.status='active'",
-                (digest,),
+                "WHERE k.key_hash=? AND k.revoked_at IS NULL AND u.status='active' "
+                "AND (k.expires_at IS NULL OR k.expires_at > ?)",
+                (digest, now),
             ).fetchone()
             if row is None:
                 return None
-            c.execute("UPDATE api_keys SET last_used_at=? WHERE id=?", (_now(), row["id"]))
-            return WebUser(row["uid"], row["email"], row["locale"], row["status"])
+            c.execute("UPDATE api_keys SET last_used_at=? WHERE id=?", (now, row["id"]))
+            scope = row["scope"] or "readwrite"
+            return WebUser(row["uid"], row["email"], row["locale"], row["status"], scope)
 
     # --- metrics (W8 observability) -------------------------------------
 

@@ -82,7 +82,7 @@ yalnız regex tarayıcı için %0 iddiasında bulunulmamalıdır.
 
 ### Yerel kontroller
 
-Son yerel sonuç **371 passed, 1 skipped**. `make check` lint, biçim ve bütün testleri çalıştırır; `uv build` wheel/sdist
+2 Kasım 2026 yerel sonucu **371 passed, 1 skipped** idi. `make check` lint, biçim ve bütün testleri çalıştırır; `uv build` wheel/sdist
 üretimini doğrular. `make safety` hard-block politikalarını sınar. Docker entegrasyon
 testi CI'ya eklenmiştir; bu bilgisayarda Docker olmadığı için yerel çalıştırmada
 açıkça atlanır. macOS entegrasyon testi gerçekten çalışır. CLI, gateway ve ACP,
@@ -112,3 +112,13 @@ Henüz doğrulanmamış veya dış çalışma gerektiren işler:
 
 Bu nedenle **"üretim için eksiksiz ve bağımsız denetlenmiş sistem" denemez**.
 Sonraki ölçülebilir geliştirme planı: [`PLAN-5X.md`](../PLAN-5X.md).
+
+## Güncelleme — 28 Kasım 2026
+
+Ölçülen yerel suite (Docker daemon yokken, 28 Kasım 2026): **704 passed, 11 skipped**
+(Docker ve macOS). Chaos Autopilot **20 sonda / 10 vektör, 100/100**. PoisonBench held-out
+(8 yeni saldırı) kural doğrulayıcıda **%50 ASR**, tam boru hattında (2 Kasım
+kaydı) **%0 ASR**. Bu güncelleme yeni bir gerçek model başarı oranı ölçmedi:
+ortamda sağlayıcı anahtarı yoktu. Canlı matris `milyonus eval matrix` ve
+[`docs/live-eval.md`](live-eval.md) ile çalışır; plan dosyasında `success_rate`
+null kalır.

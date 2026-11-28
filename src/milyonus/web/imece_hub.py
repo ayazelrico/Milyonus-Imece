@@ -202,11 +202,15 @@ class ImeceRunHub:
                         seats=seats, max_output_tokens=cfg.imece.max_output_tokens
                     )
 
+                policy = "allow_model" if dry_run else cfg.imece.code_verification
                 settings = ImeceSettings(
                     agents=clamped_agents,
                     max_parallel=4 if dry_run else 8,
                     max_rounds=1,
                     verification="model" if dry_run else verification,
+                    # Dry-run keeps the simulator's historical acceptance. Live runs
+                    # follow imece.code_verification (default: require Python evidence).
+                    code_verification=policy,
                 )
 
                 def _on_phase(phase_name: str) -> None:
@@ -221,10 +225,13 @@ class ImeceRunHub:
                         },
                     )
 
+                def _should_stop() -> bool:
+                    return handle.stop_event.is_set() or self.store.run_stop_requested(run_id)
+
                 collective = Imece(
                     agent_fn,
                     settings,
-                    should_stop=handle.stop_event.is_set,
+                    should_stop=_should_stop,
                     on_phase=_on_phase,
                 )
                 result = await collective.run(task)
@@ -278,8 +285,9 @@ class ImeceRunHub:
         }
 
     def request_stop(self, run_id: str) -> bool:
+        """Stop a local handle and persist the flag for other processes."""
+        persisted = self.store.mark_run_stop(run_id)
         handle = self._handles.get(run_id)
-        if handle is None:
-            return False
-        handle.stop_event.set()
-        return True
+        if handle is not None:
+            handle.stop_event.set()
+        return persisted or handle is not None

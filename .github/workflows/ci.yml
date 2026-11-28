@@ -55,3 +55,30 @@ jobs:
         run: npm ci
       - name: Typecheck and build SPA
         run: npm run build
+
+  web-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "0.12.5"
+      - name: Pin Python
+        run: uv python install 3.12
+      - name: Sync
+        run: uv sync --extra dev --extra web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end login, approval, and Kervan
+        working-directory: web
+        run: npm run e2e

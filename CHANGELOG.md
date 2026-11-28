@@ -3,7 +3,32 @@
 All notable changes to Milyonus Agent are documented here.
 The format follows Keep a Changelog; versions follow the Milyonus model line.
 
-## [Unreleased] — Milyonus-Imece (experimental)
+## [Unreleased]
+
+## [5.6.0] — 2026-11-28
+
+### Measurement, production login, observability
+- PLAN-5X live matrix: `milyonus eval matrix --prepare|--run` and a manual
+  `.github/workflows/live-eval.yml`. Plans keep `success_rate` null. No rate is
+  written unless a provider key is present and a run finishes.
+- Kapı 3 refuses model-judged acceptance of code deliveries
+  (`imece.code_verification`, default `require`). `allow_model` is the escape hatch.
+- Magic-link tokens are placed in the URL fragment. `MILYONUS_WEB_LEGACY_QUERY_TOKEN=1`
+  restores the query-string link. `milyonus web mail-test --to` probes SMTP and
+  does not mint a token.
+- The production image exits if `MILYONUS_WEB_DEV_AUTH=1`. Compose pins that
+  variable to `0` on the web service.
+- `/metrics` stays open for local dev and requires a session or
+  `MILYONUS_METRICS_TOKEN` when `MILYONUS_WEB_SECURE=1` or the token is set.
+- API keys accept `scope` (`read`, `write`, `readwrite`) and `ttl_hours`.
+  Existing keys stay `readwrite` with no expiry.
+- Web access logs are one JSON line per request. OpenTelemetry export is optional
+  (`MILYONUS_OTEL=1`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `uv sync --extra otel`).
+- Rate limits can use Redis (`MILYONUS_REDIS_URL`, `uv sync --extra redis`).
+  SQLite uses `BEGIN IMMEDIATE` on the shared WAL file. İmece stop flags persist
+  in `run_stops` so another process can halt a run.
+- Playwright covers login, approval, and Kervan (`web` job `web-e2e`).
+- CSP allows the Google Fonts hosts the SPA already requests.
 
 ### Kervan — thirteen companions — 2026-11-28
 Local, tenant-isolated companions on the web surface (`✶ Kervan`) and `milyonus kervan`.

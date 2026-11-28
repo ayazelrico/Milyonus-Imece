@@ -17,6 +17,8 @@ build/
 web/node_modules/
 web/dist/
 web/.npm-cache/
+web/test-results/
+web/playwright-report/
 web/*.tsbuildinfo
 experiments/*.lock
 experiments/*.log

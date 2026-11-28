@@ -41,6 +41,9 @@ max_parallel = 8                # concurrent subagents
 max_tokens = 2000000            # shared token pool for the whole run
 max_rounds = 2                  # a Kapı 3 rejection feeds the next round
 verification = "model"         # model | python; python runs real isolated tests
+# Code deliveries: require (default) | auto | allow_model.
+# allow_model keeps model-judged Kapı 3 acceptance for existing setups.
+code_verification = "require"
 sandbox_backend = "docker"     # docker | macos (local development)
 sandbox_image = "python:3.12-slim"
 test_timeout = 10.0             # wall seconds per isolated test

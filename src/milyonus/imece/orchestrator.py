@@ -32,6 +32,7 @@ from milyonus.imece.agents import (
     clip,
     parse_json,
 )
+from milyonus.imece.code_task import executable_verification, is_code_task
 from milyonus.imece.execution import NON_BUILDER_FAILURES, PythonExecutor, python_files
 from milyonus.imece.irade import (
     Calibrator,
@@ -103,6 +104,10 @@ class ImeceSettings:
     shortlist: int = 4
     pass_threshold: float = 0.6
     verification: Literal["model", "python"] = "model"
+    # require: Kapı 3 cannot accept a code delivery without python:* evidence.
+    # auto: a code request upgrades model verification to python for that run.
+    # allow_model: historical model-judged acceptance (config escape hatch).
+    code_verification: Literal["require", "auto", "allow_model"] = "require"
     sandbox_backend: Literal["docker", "macos"] = "docker"
     sandbox_image: str = "python:3.12-slim"
     test_timeout: float = 10.0
@@ -125,6 +130,8 @@ class ImeceSettings:
             "macos",
         ):
             raise ValueError("unsupported verification mode or sandbox backend")
+        if self.code_verification not in ("require", "auto", "allow_model"):
+            raise ValueError("unsupported code_verification policy")
 
 
 @dataclass
@@ -1122,10 +1129,29 @@ class Imece:
             self.alloc.release_loans()
 
     # ── the run ────────────────────────────────────────────────────────────
+    def _maybe_upgrade_code_verification(self, request: str) -> None:
+        if self.s.code_verification != "auto" or self.s.verification == "python":
+            return
+        if not is_code_task(request):
+            return
+        self.s.verification = "python"
+        if self.executor is None:
+            self.executor = PythonExecutor(
+                backend=self.s.sandbox_backend,
+                cache_path=(data_root() / "evidence" / "python.sqlite")
+                if self.s.approved_evidence
+                else None,
+                approved_evidence=frozenset(self.s.approved_evidence),
+                image=self.s.sandbox_image,
+                timeout=self.s.test_timeout,
+                max_parallel=self.s.max_parallel,
+            )
+
     async def run(self, request: str) -> RunResult:
         res = RunResult(status="rejected", request=request, allocation=self.alloc)
         prev_reasons: list[str] = []
         try:
+            self._maybe_upgrade_code_verification(request)
             if self.executor is not None and not self.executor.available():
                 raise gates.GateError(f"sandbox unavailable: {self.s.sandbox_backend}")
             self._phase("Kapı 1 — independent framing")
@@ -1355,6 +1381,19 @@ class Imece:
                     n_agents=self.alloc["approval"],
                 )
                 res.verdict = verdict
+                if (
+                    verdict.accepted
+                    and self.s.code_verification != "allow_model"
+                    and is_code_task(request)
+                    and not executable_verification(
+                        final_rep.verification if final_rep is not None else None
+                    )
+                ):
+                    verdict.accepted = False
+                    verdict.reasons.append(
+                        "Kapı 3 requires executable python verification for code deliveries. "
+                        "Set imece.code_verification='allow_model' to keep model-judged acceptance."
+                    )
                 for d in self.irade.log[log_start:]:
                     if d.tier >= 2 and d.choice is not None:
                         self.irade.calibrator.record(d.confidence, verdict.accepted)

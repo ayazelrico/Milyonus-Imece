@@ -11,12 +11,14 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from milyonus.version import __version__
 from milyonus.web.auth import (
     SETTINGS_ALLOWLIST,
     SessionPrincipal,
@@ -25,6 +27,7 @@ from milyonus.web.auth import (
     require_csrf,
     set_session_cookie,
 )
+from milyonus.web.log import log_event, setup_otel
 from milyonus.web.runner import RunnerHub, tenant_home
 from milyonus.web.store import WebStore
 
@@ -81,6 +84,14 @@ class SettingsIn(BaseModel):
 
 class ApiKeyIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
+    scope: Literal["read", "write", "readwrite"] = "readwrite"
+    ttl_hours: float | None = Field(default=None, gt=0, le=24 * 365)
+
+
+class SeedApprovalIn(BaseModel):
+    session_id: str = Field(min_length=4, max_length=80)
+    name: str = Field(default="send_email", min_length=1, max_length=80)
+    reason: str = Field(default="e2e approval", max_length=400)
 
 
 class ProjectInstructionsIn(BaseModel):
@@ -120,6 +131,7 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
         os.environ.get("MILYONUS_WEB_DATA", str(Path.home() / ".milyonus" / "web"))
     )
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    setup_otel()
     if os.environ.get("MILYONUS_WEB_DEV_AUTH", "0") != "1":
         if len(os.environ.get("MILYONUS_WEB_SECRET", "")) < 32:
             raise RuntimeError(
@@ -132,7 +144,7 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
     hub = RunnerHub(store, home=root)
     imece_hub = ImeceRunHub(store)
 
-    app = FastAPI(title="Milyonus Web", version="5.5.0")
+    app = FastAPI(title="Milyonus Web", version=__version__)
     origins = [
         o.strip()
         for o in os.environ.get(
@@ -150,10 +162,13 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
+        started = time.perf_counter()
         response = await call_next(request)
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "default-src 'self'; script-src 'self'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
             "img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
         )
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -164,6 +179,13 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
                 "Strict-Transport-Security",
                 "max-age=63072000; includeSubDomains",
             )
+        log_event(
+            "http",
+            method=request.method,
+            path=request.url.path,
+            status=response.status_code,
+            duration_ms=round((time.perf_counter() - started) * 1000, 1),
+        )
         return response
 
     app.state.store = store
@@ -179,11 +201,18 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
             user = store.verify_api_key(raw_key)
             if user is None:
                 raise HTTPException(401, "invalid or revoked api key")
-            return SessionPrincipal(user_id=user.id, email=user.email, tenant_id=user.id)
+            principal = SessionPrincipal(
+                user_id=user.id,
+                email=user.email,
+                tenant_id=user.id,
+                scope=user.api_key_scope or "readwrite",
+            )
+            return _scoped(request, principal)
 
-        principal = principal_from_cookie(request.cookies.get(COOKIE))
-        if principal is None:
+        baked = principal_from_cookie(request.cookies.get(COOKIE))
+        if baked is None:
             raise HTTPException(401, "not authenticated")
+        principal = baked
         user = store.get_user(principal.user_id)
         if (
             user is None
@@ -194,15 +223,42 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
             raise HTTPException(401, "session is no longer valid")
         if not require_csrf(request):
             raise HTTPException(403, "csrf")
+        return _scoped(request, principal)
+
+    def _scoped(request: Request, principal: SessionPrincipal) -> SessionPrincipal:
+        reading = request.method in ("GET", "HEAD", "OPTIONS")
+        if principal.scope == "read" and not reading:
+            raise HTTPException(403, "api key scope is read")
+        if principal.scope == "write" and reading:
+            raise HTTPException(403, "api key scope is write")
         return principal
+
+    def _metrics_allowed(request: Request) -> bool:
+        token = os.environ.get("MILYONUS_METRICS_TOKEN", "")
+        header = request.headers.get("authorization", "")
+        if token and header == f"Bearer {token}":
+            return True
+        baked = principal_from_cookie(request.cookies.get(COOKIE))
+        if baked is not None and store.get_user(baked.user_id) is not None:
+            return True
+        # Open only for local/dev. Production (SECURE=1) and an explicit token close it.
+        return not token and os.environ.get("MILYONUS_WEB_SECURE") != "1"
+
+    @app.get("/v1/auth/options")
+    def auth_options() -> dict:
+        return {
+            "legacy_query_token": os.environ.get("MILYONUS_WEB_LEGACY_QUERY_TOKEN") == "1",
+        }
 
     @app.get("/healthz")
     def healthz() -> dict:
         return {"ok": True}
 
     @app.get("/metrics", response_class=PlainTextResponse)
-    def metrics() -> str:
+    def metrics(request: Request) -> str:
         """Prometheus-compatible operational metrics (PLAN-WEB W8)."""
+        if not _metrics_allowed(request):
+            raise HTTPException(401, "metrics require a session or MILYONUS_METRICS_TOKEN")
         snap = store.metrics_snapshot()
         cache = hub.prefix_cache_stats()
         lines = [
@@ -267,6 +323,25 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
     def logout(response: Response) -> dict:
         clear_session_cookie(response)
         return {"ok": True}
+
+    @app.post("/v1/dev/seed-approval")
+    def seed_approval(body: SeedApprovalIn, principal: SessionPrincipal = Depends(current)) -> dict:
+        """Dev-only pending approval so the UI can be exercised without a model."""
+        if os.environ.get("MILYONUS_WEB_DEV_AUTH") != "1":
+            raise HTTPException(404, "not found")
+        if store.get_session(principal.user_id, body.session_id) is None:
+            raise HTTPException(404, "session not found")
+        turn_id = store.create_turn(body.session_id)
+        approval_id = store.create_approval(
+            turn_id=turn_id,
+            call_id="e2e-call",
+            tool=body.name,
+            args={"to": "ops@example.com"},
+            risk="danger",
+            reason=body.reason,
+            irreversible=False,
+        )
+        return {"approval_id": approval_id, "turn_id": turn_id, "session_id": body.session_id}
 
     @app.get("/v1/sessions")
     def list_sessions(principal: SessionPrincipal = Depends(current)) -> list:
@@ -930,8 +1005,17 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
 
     @app.post("/v1/api-keys")
     def create_api_key(body: ApiKeyIn, principal: SessionPrincipal = Depends(current)) -> dict:
-        key_id, raw_key, prefix = store.create_api_key(principal.tenant_id, body.name)
-        return {"id": key_id, "name": body.name, "prefix": prefix, "key": raw_key}
+        key_id, raw_key, prefix = store.create_api_key(
+            principal.tenant_id, body.name, scope=body.scope, ttl_hours=body.ttl_hours
+        )
+        return {
+            "id": key_id,
+            "name": body.name,
+            "prefix": prefix,
+            "key": raw_key,
+            "scope": body.scope,
+            "ttl_hours": body.ttl_hours,
+        }
 
     @app.delete("/v1/api-keys/{key_id}")
     def revoke_api_key(key_id: str, principal: SessionPrincipal = Depends(current)) -> dict:
@@ -1204,7 +1288,6 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
     ) -> dict:
         if not store.rate_limit("imece:" + principal.user_id, limit=15, window=300):
             raise HTTPException(429, "imece rate limit exceeded")
-        from typing import Literal
 
         verif: Literal["model", "python"] = "python" if body.verification == "python" else "model"
         home = tenant_home(root, principal.tenant_id)

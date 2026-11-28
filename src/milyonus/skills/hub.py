@@ -33,6 +33,7 @@ from milyonus.security.ssrf import check_url
 from milyonus.skills.manage import ManageResult, SkillManager
 from milyonus.skills.model import SkillParseError, parse_skill_md
 from milyonus.skills.scanner import may_install, scan_skill, worst_verdict
+from milyonus.version import __version__
 
 _MAX_SKILL_BYTES = 256_000
 _MAX_REDIRECTS = 5
@@ -94,7 +95,7 @@ async def fetch_skill_text(url: str) -> str:
         for _ in range(_MAX_REDIRECTS + 1):
             resp = await client.get(
                 current,
-                headers={"User-Agent": "milyonus-agent/5.5.0"},
+                headers={"User-Agent": f"milyonus-agent/{__version__}"},
             )
             if resp.status_code in (301, 302, 303, 307, 308):
                 loc = resp.headers.get("location")

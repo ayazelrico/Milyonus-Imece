@@ -174,6 +174,9 @@ class ImeceConfig(_Strict):
     shortlist: int = Field(default=4, ge=1, le=12)
     pass_threshold: float = Field(default=0.6, ge=0.0, le=1.0)
     verification: Literal["model", "python"] = "model"
+    # Code deliveries need isolated Python evidence at Kapı 3 unless this is
+    # "allow_model" (escape hatch for configs that still want model judgement).
+    code_verification: Literal["require", "auto", "allow_model"] = "require"
     sandbox_backend: Literal["docker", "macos"] = "docker"
     sandbox_image: str = "python:3.12-slim"
     test_timeout: float = Field(default=10.0, gt=0, le=120)

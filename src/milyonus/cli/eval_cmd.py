@@ -71,6 +71,48 @@ def eval_run() -> None:
     console.print(table)
 
 
+@eval_app.command("matrix")
+def eval_matrix(
+    prepare: bool = typer.Option(
+        False, "--prepare", help="Write a plan only. success_rate stays null."
+    ),
+    run: bool = typer.Option(False, "--run", help="Call models when a provider key is set."),
+    tasks: int = typer.Option(3, "--tasks", min=1, max=50),
+    repeats: int = typer.Option(2, "--repeats", min=1, max=20),
+    agents: int = typer.Option(17, "--agents", min=17, max=120),
+    max_tokens: int = typer.Option(200_000, "--max-tokens", min=10_000),
+    out: str = typer.Option("docs/experiments/live-matrix", "--out"),
+) -> None:
+    """PLAN-5X matrix. Does not invent success rates when no provider key is set."""
+    from pathlib import Path
+
+    from milyonus.evaluation.live_matrix import execute_matrix, prepare_plan
+
+    if prepare == run:
+        console.print("Pass exactly one of --prepare or --run.")
+        raise typer.Exit(code=1)
+    dest = Path(out)
+    if prepare:
+        plan = prepare_plan(tasks=tasks, repeats=repeats, out_dir=dest)
+        console.print(
+            f"Plan written to {dest / 'plan.json'} · success_rate={plan['success_rate']} · not a measurement"
+        )
+        return
+    summary = execute_matrix(
+        tasks=tasks, repeats=repeats, out_dir=dest, agents=agents, max_tokens=max_tokens
+    )
+    if not summary.get("executed"):
+        console.print(
+            "No provider credential (OPENROUTER_API_KEY, ANTHROPIC_API_KEY, or "
+            "OPENAI_API_KEY). Wrote a plan only. No success rate was recorded."
+        )
+        raise typer.Exit(code=2)
+    console.print(
+        f"Measured runs={summary['runs']} accepted={summary['accepted']} "
+        f"success_rate={summary['success_rate']}"
+    )
+
+
 @eval_app.command("tasks")
 def eval_tasks() -> None:
     """List evaluation tasks (without running)."""
