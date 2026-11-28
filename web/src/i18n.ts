@@ -60,6 +60,7 @@ const DICT: Record<Locale, Record<string, string>> = {
     loadEarlier: "Load earlier messages",
     reviewDue: "review due",
     dropHere: "Drop file to attach",
+    kervanStudio: "Kervan — 13 companions",
   },
   tr: {
     tagline: "Hatırlar. Doğrular. Evrimleşir. — giriş bağlantısıyla oturum açın.",
@@ -120,6 +121,7 @@ const DICT: Record<Locale, Record<string, string>> = {
     loadEarlier: "Önceki mesajları yükle",
     reviewDue: "inceleme zamanı",
     dropHere: "Eklemek için dosyayı bırakın",
+    kervanStudio: "Kervan — 13 yol arkadaşı",
   },
   de: {
     tagline: "Erinnert sich. Verifiziert. Entwickelt sich. — Anmeldung per Magic-Link.",
@@ -180,6 +182,7 @@ const DICT: Record<Locale, Record<string, string>> = {
     loadEarlier: "Ältere Nachrichten laden",
     reviewDue: "Prüfung fällig",
     dropHere: "Datei zum Anhängen ablegen",
+    kervanStudio: "Kervan — 13 Gefährten",
   },
   es: {
     tagline: "Recuerda. Verifica. Evoluciona. — inicia sesión con enlace mágico.",
@@ -240,6 +243,7 @@ const DICT: Record<Locale, Record<string, string>> = {
     loadEarlier: "Cargar mensajes anteriores",
     reviewDue: "revisión pendiente",
     dropHere: "Suelta el archivo para adjuntar",
+    kervanStudio: "Kervan — 13 compañeros",
   },
 };
 
