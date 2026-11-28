@@ -218,6 +218,7 @@ def run_imece(
         repair_skill=ic.repair_skill,
         pass_threshold=ic.pass_threshold,
         verification=ic.verification,
+        code_verification=ic.code_verification,
         sandbox_backend=ic.sandbox_backend,
         sandbox_image=ic.sandbox_image,
         test_timeout=ic.test_timeout,

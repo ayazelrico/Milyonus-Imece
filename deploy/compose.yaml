@@ -36,6 +36,11 @@ services:
     environment:
       MILYONUS_WEB_DATA: /data/web
       MILYONUS_WEB_SECURE: "1"
+      # Forces dev auth off even if milyonus.env sets it. The image entrypoint
+      # also exits 78 when MILYONUS_WEB_DEV_AUTH=1.
+      MILYONUS_WEB_DEV_AUTH: "0"
+      # Set MILYONUS_METRICS_TOKEN in milyonus.env. SECURE=1 already hides /metrics
+      # from anonymous clients; the token is the scraper credential.
     volumes:
       - milyonus-data:/data
     read_only: true

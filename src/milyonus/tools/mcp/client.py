@@ -15,6 +15,7 @@ from typing import Any
 
 from milyonus.security.redact import redact, safe_env
 from milyonus.tools.registry import Tool
+from milyonus.version import __version__
 
 _PROTOCOL_VERSION = "2024-11-05"
 
@@ -40,7 +41,7 @@ class MCPClient:
             {
                 "protocolVersion": _PROTOCOL_VERSION,
                 "capabilities": {},
-                "clientInfo": {"name": "milyonus", "version": "5.5.0"},
+                "clientInfo": {"name": "milyonus", "version": __version__},
             },
         )
         await self._notify("notifications/initialized", {})

@@ -20,6 +20,8 @@ class SessionPrincipal:
     user_id: str
     email: str
     tenant_id: str
+    # read | write | readwrite. Cookie sessions stay readwrite.
+    scope: str = "readwrite"
 
 
 def _secret() -> bytes:

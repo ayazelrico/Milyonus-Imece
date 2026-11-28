@@ -1,0 +1,53 @@
+name: Live eval
+
+# Optional. Not part of pull-request CI. Dispatch it when a provider key is
+# configured. prepare writes a plan with a null success rate. run records
+# per-run JSON only after real model calls.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: prepare (no model calls) or run (requires a provider secret)
+        required: true
+        default: prepare
+        type: choice
+        options:
+          - prepare
+          - run
+      tasks:
+        description: Number of tasks
+        required: true
+        default: "3"
+      repeats:
+        description: Repeats per task
+        required: true
+        default: "2"
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: "0.12.5"
+      - run: uv python install 3.12
+      - run: uv sync --extra dev --extra openai --extra anthropic
+      - name: Prepare or run the live matrix
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          set -euo pipefail
+          out="docs/experiments/live-matrix-${GITHUB_RUN_ID}"
+          if [ "${{ inputs.mode }}" = "prepare" ]; then
+            uv run milyonus eval matrix --prepare \
+              --tasks "${{ inputs.tasks }}" --repeats "${{ inputs.repeats }}" \
+              --out "$out"
+          else
+            uv run milyonus eval matrix --run \
+              --tasks "${{ inputs.tasks }}" --repeats "${{ inputs.repeats }}" \
+              --out "$out"
+          fi
+          echo "Wrote $out (measured rates exist only after a successful --run)."
