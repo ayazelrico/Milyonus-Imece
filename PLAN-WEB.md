@@ -318,7 +318,7 @@ web = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.9", "
 
 New package: `src/milyonus/web/` (`app.py`, `auth.py`, `sessions.py`,
 `stream.py`, `approvals.py`, `memory_api.py`, `runner.py`, `schemas.py`).
-New CLI verb: `milyonus web --host --port` (mirrors `milyonus gateway start`).
+New CLI verb: `milyonus web start --host 127.0.0.1 --port 8787` (mirrors `milyonus gateway start`).
 
 ### 5.3 Scale path (do not build in v1, do not block it either)
 

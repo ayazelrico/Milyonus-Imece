@@ -14,8 +14,8 @@ catch its own errors.*
 [![CI](https://github.com/ayazelrico/Milyonus-Imece/actions/workflows/ci.yml/badge.svg)](https://github.com/ayazelrico/Milyonus-Imece/actions)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1E4FD8.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-35C6F4.svg)](pyproject.toml)
-[![Version](https://img.shields.io/badge/version-5.7.0-071233.svg)](CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-710%20passed%2C%2011%20skipped-22C55E.svg)](tests)
+[![Version](https://img.shields.io/badge/version-5.7.1-071233.svg)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/tests-712%20passed%2C%2011%20skipped-22C55E.svg)](tests)
 [![Chaos](https://img.shields.io/badge/Chaos%20Immunity-100%2F100%20A%2B%20(20%2F20)-22C55E.svg)](PLAN-SINGULARITY.md)
 [![Imece](https://img.shields.io/badge/imece-experimental-F59E0B.svg)](#status--honest-trial-results)
 [![PoisonBench](https://img.shields.io/badge/PoisonBench%20held--out%20full%20pipeline%200%25%20%2F%20rule%2050%25-22C55E.svg)](docs/benchmarks.md)
@@ -1362,7 +1362,7 @@ milyonus acp                 run as an editor agent (ACP)
 
 ```bash
 # hardened container (non-root, read-only rootfs via compose, cap-drop)
-docker run --rm -it -v milyonus-data:/data milyonus/agent:5.5.0 doctor
+docker run --rm -it -v milyonus-data:/data milyonus/agent:5.7.1 doctor
 
 # production gateway on a VPS
 docker compose -f deploy/compose.yaml up -d

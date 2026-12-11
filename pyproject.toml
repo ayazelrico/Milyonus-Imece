@@ -1,6 +1,6 @@
 [project]
 name = "milyonus-agent"
-version = "5.7.0"
+version = "5.7.1"
 description = "Milyonus Agent — a self-improving autonomous agent that remembers, verifies, and evolves."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -104,3 +104,6 @@ pythonpath = ["."]
 python_version = "3.12"
 packages = ["milyonus"]
 ignore_missing_imports = true
+
+[tool.uv]
+constraint-dependencies = ["certifi>=2026.10.18"]

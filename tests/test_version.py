@@ -6,7 +6,7 @@ from milyonus import __version__
 
 
 def test_version_string():
-    assert __version__ == "5.7.0"
+    assert __version__ == "5.7.1"
 
 
 def test_version_matches_metadata():
