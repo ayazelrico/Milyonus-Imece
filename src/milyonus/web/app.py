@@ -343,6 +343,20 @@ def create_app(*, data_root: Path | None = None, static_dir: Path | None = None)
         )
         return {"approval_id": approval_id, "turn_id": turn_id, "session_id": body.session_id}
 
+    @app.get("/v1/me")
+    def me(principal: SessionPrincipal = Depends(current)) -> dict:
+        """Light session probe. The full archive remains at GET /v1/export."""
+        user = store.get_user(principal.user_id)
+        settings = store.get_settings(principal.user_id)
+        locale = settings.get("locale") or (user.locale if user else "en")
+        return {
+            "user_id": principal.user_id,
+            "email": principal.email,
+            "tenant_id": principal.tenant_id,
+            "locale": locale,
+            "scope": principal.scope,
+        }
+
     @app.get("/v1/sessions")
     def list_sessions(principal: SessionPrincipal = Depends(current)) -> list:
         return store.list_sessions(principal.user_id)

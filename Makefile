@@ -1,5 +1,5 @@
 # Milyonus Agent — developer convenience targets.
-.PHONY: sync test docker-test lint fmt typecheck check hooks build web-build docker-build docker-run poison safety chaos
+.PHONY: sync test docker-test lint fmt typecheck check hooks build web-build docker-build docker-run poison safety chaos coverage
 
 sync:        ## install deps (matches CI: dev + admin + discord)
 	uv sync --extra dev --extra admin --extra discord
@@ -10,6 +10,9 @@ hooks:       ## enable the versioned git hooks (pre-push runs `make check`)
 
 test:        ## run the test suite
 	uv run pytest -q
+
+coverage:    ## optional coverage report; CI does not gate on a percentage
+	uv run pytest -q --cov=milyonus --cov-report=term-missing
 
 docker-test: ## run the full test suite including real Docker isolation tests
 	MILYONUS_TEST_DOCKER=1 uv run pytest -q

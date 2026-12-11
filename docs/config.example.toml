@@ -39,6 +39,7 @@ approved_evidence = []
 agents = 120
 max_parallel = 8                # concurrent subagents
 max_tokens = 2000000            # shared token pool for the whole run
+token_reserve = 0               # >0 holds that many tokens per in-flight call
 max_rounds = 2                  # a Kapı 3 rejection feeds the next round
 verification = "model"         # model | python; python runs real isolated tests
 # Code deliveries: require (default) | auto | allow_model.

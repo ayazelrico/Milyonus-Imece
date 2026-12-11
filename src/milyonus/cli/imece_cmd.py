@@ -209,6 +209,7 @@ def run_imece(
         agents=ic.agents if agents is None else agents,
         max_parallel=ic.max_parallel if parallel is None else parallel,
         max_tokens=ic.max_tokens if max_tokens is None else max_tokens,
+        token_reserve=ic.token_reserve,
         max_rounds=ic.max_rounds if rounds is None else rounds,
         max_clusters=ic.max_clusters,
         shortlist=ic.shortlist,
@@ -382,6 +383,7 @@ def benchmark_cmd(
         skip_clean_revision=cfg.imece.skip_clean_revision,
         repair_skill=cfg.imece.repair_skill,
         max_tokens=max_tokens,
+        token_reserve=cfg.imece.token_reserve,
         max_rounds=cfg.imece.max_rounds,
         verification="python",
         sandbox_backend=typed_sandbox_backend,
@@ -408,3 +410,28 @@ def benchmark_cmd(
     console.print_json(data=report["summary"])
     console.print(f"report → {out}")
     raise typer.Exit(0 if report["summary"]["verified_successes"] == len(report["runs"]) else 2)
+
+
+@imece_app.command("mock")
+def imece_mock(
+    task: str = typer.Argument("Explain why a village shares one well."),
+    agents: int = typer.Option(17, "--agents", "-n", min=17, max=120),
+    out: str = typer.Option("", "--out", help="Write the JSON report here"),
+) -> None:
+    """Run the orchestrator on scripted agents. No API key. Not a benchmark."""
+    import asyncio
+    import json as json_lib
+
+    from milyonus.imece.mock_agent import run_mock
+
+    report = asyncio.run(run_mock(task, agents=agents))
+    text = json_lib.dumps(report, ensure_ascii=False, indent=2)
+    if out:
+        path = Path(out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + "\n", encoding="utf-8")
+        console.print(f"report → {out}")
+    console.print(text)
+    if report["measured"] is not False:
+        raise typer.Exit(code=1)
+    raise typer.Exit(code=0 if report["status"] == "accepted" else 2)

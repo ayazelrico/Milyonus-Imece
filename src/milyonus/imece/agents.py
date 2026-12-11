@@ -98,6 +98,7 @@ class Swarm:
         max_tokens: int = 2_000_000,
         agent_timeout: float = 300.0,
         should_stop: Callable[[], bool] | None = None,
+        token_reserve: int = 0,
     ):
         if max_parallel < 1:
             raise ValueError("max_parallel must be >= 1")
@@ -108,12 +109,39 @@ class Swarm:
         self._sem = asyncio.Semaphore(max_parallel)
         self._workers: set[asyncio.Task[None]] = set()
         self._fatal_error: FatalAgentStateError | None = None
+        if token_reserve < 0:
+            raise ValueError("token_reserve must be >= 0")
         self.max_tokens = max_tokens
+        self.token_reserve = token_reserve
         self.used_tokens = 0
+        self._reserved = 0
+        self._account = asyncio.Lock()
         self.events: list[AgentEvent] = []
 
     def exhausted(self) -> bool:
-        return self.used_tokens >= self.max_tokens
+        return self.used_tokens + self._reserved >= self.max_tokens
+
+    async def _admit(self) -> None:
+        """Hold `token_reserve` before the call when it is set.
+
+        A reserve of 0 keeps the historical check: only completed tokens count.
+        """
+        async with self._account:
+            if self.used_tokens + self._reserved >= self.max_tokens:
+                raise PoolExhausted(f"token pool exhausted ({self.used_tokens}/{self.max_tokens})")
+            if self.token_reserve:
+                if self.used_tokens + self._reserved + self.token_reserve > self.max_tokens:
+                    raise PoolExhausted(
+                        f"token pool exhausted ({self.used_tokens}+{self._reserved}"
+                        f"+{self.token_reserve}/{self.max_tokens})"
+                    )
+                self._reserved += self.token_reserve
+
+    async def _release(self, *, spent: int) -> None:
+        async with self._account:
+            if self.token_reserve:
+                self._reserved = max(0, self._reserved - self.token_reserve)
+            self.used_tokens += spent
 
     async def _one(self, spec: AgentSpec) -> str:
         async with self._sem:
@@ -121,8 +149,7 @@ class Swarm:
                 raise self._fatal_error from None
             if self._should_stop and self._should_stop():
                 raise Stopped("operator stopped queued work")
-            if self.exhausted():
-                raise PoolExhausted(f"token pool exhausted ({self.used_tokens}/{self.max_tokens})")
+            await self._admit()
             try:
                 reply = await asyncio.wait_for(self._fn(spec), self.agent_timeout)
             except FatalAgentStateError as exc:
@@ -130,19 +157,22 @@ class Swarm:
                     self._fatal_error = exc
                 raise
             except (PoolExhausted, Stopped):
+                await self._release(spent=0)
                 raise
             except asyncio.CancelledError:
                 # A dispatched call may still have consumed quota.
+                await self._release(spent=0)
                 self.events.append(
                     AgentEvent(spec.block, spec.role, spec.seat, 0, False, usage_known=False)
                 )
                 raise
             except Exception as exc:  # one failed agent must not sink the phase
+                await self._release(spent=0)
                 self.events.append(
                     AgentEvent(spec.block, spec.role, spec.seat, 0, False, usage_known=False)
                 )
                 return f"(agent failed: {type(exc).__name__}: {exc})"
-            self.used_tokens += reply.tokens
+            await self._release(spent=reply.tokens)
             if not reply.text.strip() or reply.text.startswith("(budget exhausted"):
                 # An empty answer (e.g. a reasoning model that spent its whole
                 # output budget thinking) is a failed agent, not a candidate.

@@ -98,6 +98,8 @@ class ImeceSettings:
     agents: int = 120
     max_parallel: int = 8
     max_tokens: int = 2_000_000
+    # Tokens held per in-flight call. 0 keeps the historical completed-only check.
+    token_reserve: int = 0
     max_rounds: int = 2
     max_clusters: int = 9
     max_options: int = 12
@@ -123,6 +125,8 @@ class ImeceSettings:
     def __post_init__(self) -> None:
         if self.max_parallel < 1 or self.max_tokens < 1 or self.max_rounds < 1:
             raise ValueError("parallelism, token pool and rounds must be positive")
+        if self.token_reserve < 0:
+            raise ValueError("token_reserve must be >= 0")
         if not 7 <= self.cell_size <= 12 or self.max_options < 2:
             raise ValueError("cell_size must be 7..12 and max_options at least 2")
         if self.verification not in ("model", "python") or self.sandbox_backend not in (
@@ -239,6 +243,7 @@ class Imece:
             max_tokens=self.s.max_tokens,
             agent_timeout=self.s.agent_timeout,
             should_stop=should_stop,
+            token_reserve=self.s.token_reserve,
         )
         self.irade = Irade(
             self.swarm,
