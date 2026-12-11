@@ -3,5 +3,5 @@
 Kept in sync with pyproject.toml [project].version.
 """
 
-__version__ = "5.6.0"
-MODEL_LINE = "5.6"
+__version__ = "5.7.0"
+MODEL_LINE = "5.7"

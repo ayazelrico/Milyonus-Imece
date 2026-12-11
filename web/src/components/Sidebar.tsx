@@ -270,6 +270,16 @@ export function Sidebar({ sessions, loading = false, onCreate }: Props) {
           <button
             type="button"
             onClick={() => {
+              useUi.getState().setOpsOpen(true);
+              setSidebarOpen(false);
+            }}
+            className="w-full rounded-full border border-white/20 bg-white/5 hover:bg-white/10 py-2 text-xs text-white/80 font-medium"
+          >
+            {t(locale, "ops")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               useUi.getState().setSingularityOpen(true);
               setSidebarOpen(false);
             }}

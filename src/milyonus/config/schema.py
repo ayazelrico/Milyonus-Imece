@@ -163,6 +163,8 @@ class ImeceConfig(_Strict):
     max_parallel: int = Field(default=8, ge=1, le=256)
     # Shared token pool for the whole run; the run stops cleanly when spent.
     max_tokens: int = Field(default=2_000_000, ge=10_000)
+    # Held per in-flight call. 0 preserves completed-call accounting.
+    token_reserve: int = Field(default=0, ge=0, le=200_000)
     max_rounds: int = Field(default=2, ge=1, le=5)
     max_clusters: int = Field(default=9, ge=1, le=50)
     approved_evidence: list[Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]] = Field(

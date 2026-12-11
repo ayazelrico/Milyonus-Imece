@@ -122,3 +122,8 @@ kaydı) **%0 ASR**. Bu güncelleme yeni bir gerçek model başarı oranı ölçm
 ortamda sağlayıcı anahtarı yoktu. Canlı matris `milyonus eval matrix` ve
 [`docs/live-eval.md`](live-eval.md) ile çalışır; plan dosyasında `success_rate`
 null kalır.
+
+11 Aralık 2026: yerel suite **710 passed, 11 skipped** (Docker daemon yok).
+`milyonus imece mock` anahtarsız bir senaryo koşusu ekler ve sonucu ölçüm
+saymaz. `imece.token_reserve` varsayılanı 0'dır; uçuş halindeki çağrı
+rezervasyonu isteğe bağlıdır ve canlı maliyeti bu belgede yoktur.

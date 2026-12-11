@@ -42,6 +42,7 @@ type UiState = {
   hypernovaOpen: boolean;
   singularityOpen: boolean;
   kervanOpen: boolean;
+  opsOpen: boolean;
   locale: Locale;
   quietMemory: boolean;
   toolsEnabled: boolean;
@@ -64,6 +65,7 @@ type UiState = {
   setHypernovaOpen: (v: boolean) => void;
   setSingularityOpen: (v: boolean) => void;
   setKervanOpen: (v: boolean) => void;
+  setOpsOpen: (v: boolean) => void;
   setLocale: (l: Locale) => void;
   setQuietMemory: (v: boolean) => void;
   setToolsEnabled: (v: boolean) => void;
@@ -86,6 +88,7 @@ export const useUi = create<UiState>((set) => ({
   hypernovaOpen: false,
   singularityOpen: false,
   kervanOpen: false,
+  opsOpen: false,
   locale: "en",
   quietMemory: false,
   toolsEnabled: true,
@@ -123,6 +126,7 @@ export const useUi = create<UiState>((set) => ({
   setHypernovaOpen: (v) => set({ hypernovaOpen: v }),
   setSingularityOpen: (v) => set({ singularityOpen: v }),
   setKervanOpen: (v) => set({ kervanOpen: v }),
+  setOpsOpen: (v) => set({ opsOpen: v }),
   setLocale: (l) => set({ locale: l }),
   setQuietMemory: (v) => set({ quietMemory: v }),
   setToolsEnabled: (v) => set({ toolsEnabled: v }),

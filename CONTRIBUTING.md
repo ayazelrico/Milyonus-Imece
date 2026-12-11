@@ -22,6 +22,20 @@ automatically on every push (bypass with `git push --no-verify`).
 - New behavior ships with tests. Security-relevant code ships with a test that
   fails if the guarantee is removed (see `tests/test_config.py`).
 
+## What CI runs
+
+`make check` covers lint, format, mypy, safety, chaos, and pytest. The GitHub
+workflow also builds the web SPA and runs Playwright (`cd web && npm run e2e`).
+Docker isolation tests run in CI with `MILYONUS_TEST_DOCKER=1`. Coverage is
+optional and not a merge gate:
+
+```bash
+make coverage
+```
+
+Offline walkthroughs that do not call a model: `examples/offline-imece.md` and
+`examples/kervan-local.md`.
+
 ## Extending the agent
 
 Add capability through the **skill**, **tool**, or **channel adapter**

@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { api, Session, SessionDetail, SkillSummary } from "./api";
 import { ChatThread } from "./components/ChatThread";
 import { Composer } from "./components/Composer";
+import { OpsModal } from "./components/OpsModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { Sidebar } from "./components/Sidebar";
 import { TrustRail } from "./components/TrustRail";
@@ -19,6 +20,9 @@ const ease = [0.22, 1, 0.36, 1] as const;
 
 export default function App() {
   const { locale, setLocale } = useUi();
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
   const [email, setEmail] = useState("");
   const [authed, setAuthed] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
@@ -47,10 +51,10 @@ export default function App() {
         return;
       }
       if (cancelled) return;
-      api<{ settings?: { locale?: string } }>("/v1/export")
-        .then((exp) => {
+      api<{ locale?: string }>("/v1/me")
+        .then((me) => {
           if (cancelled) return;
-          const saved = exp.settings?.locale;
+          const saved = me.locale;
           if (saved === "tr" || saved === "en" || saved === "de" || saved === "es") {
             setLocale(saved);
           }
@@ -68,10 +72,17 @@ export default function App() {
   if (!authed) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
+        <a
+          href="#login"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-white focus:px-3 focus:py-2 focus:text-black"
+        >
+          {t(locale, "skipToLogin")}
+        </a>
         <motion.form
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease }}
+          id="login"
           className="glass rounded-card w-full max-w-md p-8 border border-white/10"
           onSubmit={async (e) => {
             e.preventDefault();
@@ -112,6 +123,7 @@ export default function App() {
           <p className="mt-2 text-sm text-white/60">{t(locale, "tagline")}</p>
           <input
             className="mt-6 w-full rounded-full bg-black/40 border border-white/15 px-4 py-3 outline-none focus:border-brand"
+            aria-label={t(locale, "emailLabel")}
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -155,6 +167,7 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
     setPrefixCacheHit,
     toolsEnabled,
     locale,
+    opsOpen,
   } = useUi();
 
   const [activeTurn, setActiveTurn] = useState<string | null>(null);
@@ -499,13 +512,19 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
 
   return (
     <div className="h-screen grid grid-cols-1 md:grid-cols-[240px_1fr_300px]">
+      <a
+        href="#chat"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-white focus:px-3 focus:py-2 focus:text-black"
+      >
+        {t(locale, "skipToChat")}
+      </a>
       <Sidebar
         sessions={sessions.data ?? []}
         loading={sessions.isLoading}
         onCreate={() => createSession.mutate(undefined)}
       />
 
-      <main className="flex flex-col min-h-0">
+      <main id="chat" className="flex flex-col min-h-0">
         <header className="md:hidden flex items-center justify-between border-b border-white/10 glass px-4 py-2.5">
           <button
             type="button"
@@ -555,6 +574,7 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
 
       <TrustRail />
       <SettingsModal onSignedOut={onSignedOut} />
+      {opsOpen ? <OpsModal /> : null}
       <WarRoomModal />
       <Suspense fallback={null}>
         <HypernovaModal />

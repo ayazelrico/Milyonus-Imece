@@ -13,5 +13,9 @@ uv run milyonus web --host 127.0.0.1 --port 8787
 cd web && npm install && npm run dev
 ```
 
-Open http://localhost:5173 — magic-link tokens are returned in the API response
-when `MILYONUS_WEB_DEV_AUTH=1` (default for local).
+Open http://localhost:5173. Set `MILYONUS_WEB_DEV_AUTH=1` and a
+`MILYONUS_WEB_SECRET` of at least 32 characters to receive the magic-link token
+in the API response. That flag is off unless you set it. The production image
+refuses `MILYONUS_WEB_DEV_AUTH=1`.
+
+End-to-end: `npm run e2e` (Playwright: login, approval, Kervan).

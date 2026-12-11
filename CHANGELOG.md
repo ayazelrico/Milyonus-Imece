@@ -5,6 +5,22 @@ The format follows Keep a Changelog; versions follow the Milyonus model line.
 
 ## [Unreleased]
 
+## [5.7.0] — 2026-12-11
+
+### Open the door without a key
+- `milyonus imece mock` runs the orchestrator on scripted agents and writes a
+  report with `measured: false`. Walkthroughs: `examples/offline-imece.md`,
+  `examples/kervan-local.md`.
+- `GET /v1/me` is the light session probe. `GET /v1/export` remains the full archive.
+  The SPA boots from `/v1/me`.
+- Skip links, `documentElement.lang`, and an email label. PWA manifest points at
+  the existing 512px mark.
+- Ops panel reads `/metrics` for the signed-in user. Notes: `docs/observability.md`.
+- `imece.token_reserve` (default `0`) holds tokens for in-flight calls when set.
+  No live measurement of that switch is included.
+- `make coverage` is optional. CI still does not fail on a coverage percentage.
+- CONTRIBUTING lists the CI jobs. Web README states dev auth is opt-in.
+
 ## [5.6.0] — 2026-11-28
 
 ### Measurement, production login, observability
