@@ -1,4 +1,4 @@
-# Milyonus Agent 5.7 — hardened runtime image.
+# Milyonus Agent 5.7.1 — hardened runtime image.
 # Multi-stage: build a self-contained venv with uv, then a slim non-root runtime.
 
 FROM python:3.12-slim AS build
@@ -16,7 +16,7 @@ FROM python:3.12-slim AS runtime
 
 LABEL org.opencontainers.image.title="Milyonus Agent" \
       org.opencontainers.image.description="Self-improving agent that remembers, verifies, evolves." \
-      org.opencontainers.image.version="5.7.0" \
+      org.opencontainers.image.version="5.7.1" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 # Non-root user; state lives in a volume owned by it.

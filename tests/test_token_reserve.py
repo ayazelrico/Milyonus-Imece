@@ -4,7 +4,13 @@ import asyncio
 
 import pytest
 
-from milyonus.imece.agents import AgentReply, AgentSpec, PoolExhausted, Swarm
+from milyonus.imece.agents import (
+    AgentReply,
+    AgentSpec,
+    FatalAgentStateError,
+    PoolExhausted,
+    Swarm,
+)
 
 
 async def test_reserve_allows_only_one_inflight_call():
@@ -26,3 +32,15 @@ async def test_reserve_allows_only_one_inflight_call():
     assert peak == 1
     assert swarm.used_tokens <= 120
     assert swarm._reserved == 0
+
+
+async def test_fatal_agent_error_releases_the_reservation():
+    async def fn(_spec: AgentSpec) -> AgentReply:
+        raise FatalAgentStateError("journal write failed")
+
+    swarm = Swarm(fn, max_parallel=1, max_tokens=100, token_reserve=40)
+    spec = AgentSpec("production", "r", "seat", "goal", ["ok"])
+    with pytest.raises(FatalAgentStateError):
+        await swarm.run([spec])
+    assert swarm._reserved == 0
+    assert swarm.used_tokens == 0

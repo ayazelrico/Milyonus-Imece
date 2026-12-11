@@ -7,7 +7,7 @@ Vite + React 19 SPA for the browser product described in `PLAN-WEB.md`.
 ```bash
 # API
 uv sync --extra web --extra dev
-uv run milyonus web --host 127.0.0.1 --port 8787
+uv run milyonus web start --host 127.0.0.1 --port 8787
 
 # UI
 cd web && npm install && npm run dev

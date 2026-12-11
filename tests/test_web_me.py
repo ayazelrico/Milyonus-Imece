@@ -1,6 +1,7 @@
 """GET /v1/me is the light session probe. Export stays available."""
 
 import pytest
+from typer.testing import CliRunner
 
 fastapi = pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
@@ -30,3 +31,13 @@ def test_me_returns_locale_without_replacing_export(client):
     exported = client.get("/v1/export")
     assert exported.status_code == 200
     assert "sessions" in exported.json()
+
+
+def test_web_help_keeps_the_extra_name():
+    from milyonus.cli.app import app
+
+    result = CliRunner().invoke(app, ["web", "--help"])
+    assert result.exit_code == 0
+    assert "web extra" in result.stdout
+    rejected = CliRunner().invoke(app, ["web", "--host", "127.0.0.1"])
+    assert rejected.exit_code != 0

@@ -5,6 +5,16 @@ The format follows Keep a Changelog; versions follow the Milyonus model line.
 
 ## [Unreleased]
 
+## [5.7.1] — 2026-12-11
+
+### Fixes
+- `milyonus web start` is the command the web README now shows. `milyonus web --host` is rejected by the CLI. The help line no longer drops the words "web extra" (Rich treated `[web]` as markup).
+- A fatal agent error releases an in-flight `token_reserve` instead of leaving it held.
+- `certifi` is constrained to `>=2026.10.18` (PYSEC-2026-4320). The lock resolves 2026.11.20.
+- Docker examples use the 5.7.1 tag. The compose guide runs `docker compose -f deploy/compose.yaml` from the repo root and writes `deploy/milyonus.env`, matching the file's build context.
+- `docs/publishing.md` names the real GitHub owner and repository for the PyPI trusted publisher. The release workflow publishes the image without waiting for PyPI, so a missing publisher does not skip Docker Hub.
+- Strict mypy (`--strict`) still reports hundreds of missing annotations. The default `mypy src/milyonus` gate is unchanged. The 11 skipped tests are Docker or macOS opt-ins; this environment has no Docker daemon.
+
 ## [5.7.0] — 2026-12-11
 
 ### Open the door without a key

@@ -46,7 +46,7 @@ chaos:       ## run Adversarial Chaos Autopilot (must score 100/100)
 	uv run milyonus chaos run --min-score 100
 
 docker-build:   ## build the hardened image
-	docker build -f deploy/Dockerfile -t milyonus/agent:5.5.0 -t milyonus/agent:latest .
+	docker build -f deploy/Dockerfile -t milyonus/agent:5.7.1 -t milyonus/agent:latest .
 
 docker-run:     ## run a session in the container (mounts a data volume)
 	docker run --rm -it \

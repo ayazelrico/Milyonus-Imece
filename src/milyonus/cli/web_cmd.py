@@ -6,7 +6,7 @@ from pathlib import Path
 
 import typer
 
-web_app = typer.Typer(help="Browser surface (FastAPI + SSE). Requires [web] extra.")
+web_app = typer.Typer(help="Browser surface (FastAPI + SSE). Requires the web extra.")
 
 
 @web_app.command("start")

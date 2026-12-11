@@ -155,6 +155,7 @@ class Swarm:
             except FatalAgentStateError as exc:
                 if self._fatal_error is None:
                     self._fatal_error = exc
+                await self._release(spent=0)
                 raise
             except (PoolExhausted, Stopped):
                 await self._release(spent=0)

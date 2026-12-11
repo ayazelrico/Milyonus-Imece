@@ -9,9 +9,8 @@ permissions:
   id-token: write   # PyPI Trusted Publishing (OIDC, no token stored)
 
 jobs:
-  pypi:
+  verify:
     runs-on: ubuntu-latest
-    environment: release   # gate + where trusted publishing is configured
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
@@ -33,15 +32,10 @@ jobs:
         run: uv run pytest -q
       - name: Build wheel + sdist
         run: uv build
-      - name: GitHub Release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          files: dist/*
-          generate_release_notes: true
-      - name: Publish to PyPI (Trusted Publishing)
-        run: uv publish
-        # Requires a PyPI Trusted Publisher configured for this repo +
-        # environment "release". No API token needed. See docs/publishing.md.
+          name: dist
+          path: dist/*
 
   web-build:
     runs-on: ubuntu-latest
@@ -59,9 +53,42 @@ jobs:
       - name: Typecheck and build SPA
         run: npm run build
 
+  github-release:
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+
+  pypi:
+    runs-on: ubuntu-latest
+    needs: verify
+    environment: release   # gate + where trusted publishing is configured
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: "0.12.5"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Publish to PyPI (Trusted Publishing)
+        run: uv publish
+        # Requires a PyPI Trusted Publisher for ayazelrico/Milyonus-Imece,
+        # workflow release.yml, environment "release". See docs/publishing.md.
+        # A missing publisher fails this job only. It does not skip Docker Hub.
+
   docker:
     runs-on: ubuntu-latest
-    needs: [pypi, web-build]
+    needs: [verify, web-build]
     steps:
       - uses: actions/checkout@v4
       - name: Set up QEMU
